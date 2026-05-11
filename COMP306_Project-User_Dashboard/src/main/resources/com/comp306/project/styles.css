@@ -217,3 +217,50 @@
     -fx-text-fill: #cdd6f4;
     -fx-padding: 4 6 4 6;
 }
+
+/* ── TabPane (Reports screen) ── */
+.tab-pane {
+    -fx-tab-min-height: 34px;
+    -fx-tab-max-height: 34px;
+}
+
+.tab-pane .tab-header-area {
+    -fx-padding: 0 0 0 0;
+}
+
+.tab-pane .tab-header-background {
+    -fx-background-color: #181825;
+    -fx-border-color: #45475a;
+    -fx-border-width: 0 0 1 0;
+}
+
+.tab-pane .tab {
+    -fx-background-color: #181825;
+    -fx-background-radius: 6 6 0 0;
+    -fx-padding: 6 16 6 16;
+    -fx-border-color: transparent;
+}
+
+.tab-pane .tab .tab-label {
+    -fx-text-fill: #a6adc8;
+    -fx-font-size: 13px;
+}
+
+.tab-pane .tab:selected {
+    -fx-background-color: #313244;
+}
+
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: #cba6f7;
+    -fx-font-weight: bold;
+}
+
+.tab-pane .tab:hover .tab-label {
+    -fx-text-fill: #cdd6f4;
+}
+
+.tab-pane .tab-content-area {
+    -fx-background-color: #1e1e2e;
+    -fx-border-color: #45475a;
+    -fx-border-width: 0 1 1 1;
+}
