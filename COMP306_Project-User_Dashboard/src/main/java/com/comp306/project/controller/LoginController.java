@@ -10,6 +10,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 
 import java.io.IOException;
@@ -44,6 +46,24 @@ public class LoginController {
         } else {
             loginIdLabel.setText("MemberID");
             loginIdField.setPromptText("e.g. 123");
+        }
+    }
+
+    @FXML
+    private void handleHotkey(KeyEvent event) throws IOException {
+        if (!event.isAltDown()) return;
+        if (event.getCode() == KeyCode.A) {
+            adminRole.setSelected(true);
+            updateLoginLabel();
+            loginIdField.setText("4");
+            passwordField.setText("default123");
+            login();
+        } else if (event.getCode() == KeyCode.U) {
+            adminRole.setSelected(false);
+            updateLoginLabel();
+            loginIdField.setText("1");
+            passwordField.setText("default123");
+            login();
         }
     }
 

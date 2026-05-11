@@ -41,12 +41,13 @@ private void loadView(String fxml) {
     }
 }
 
-@FXML private void openDashboard()   { loadView("DashboardHome.fxml"); }
+@FXML private void openDashboard()   { loadView("AdminDashboard.fxml"); }
 @FXML private void openPeople()      { loadView("MemberView.fxml"); }
 @FXML private void openResources()   { loadView("BookView.fxml"); }
 @FXML private void openBorrowing()   { loadView("LoanView.fxml"); }
 @FXML private void openDonations()   { loadView("DonationView.fxml"); }
 @FXML private void openBranches()    { loadView("BranchView.fxml"); }
+@FXML private void openReports()     { loadView("ReportsView.fxml"); }
 @FXML private void openAdminTables() { loadView("AdminTablesView.fxml"); }
 
     @FXML

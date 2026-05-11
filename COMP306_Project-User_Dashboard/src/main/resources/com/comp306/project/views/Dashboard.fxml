@@ -16,6 +16,7 @@
             <Button text="Borrowing"  onAction="#openBorrowing"   styleClass="nav-btn"/>
             <Button text="Donations"  onAction="#openDonations"   styleClass="nav-btn"/>
             <Button text="Branches"   onAction="#openBranches"    styleClass="nav-btn"/>
+            <Button text="Reports"   onAction="#openReports"     styleClass="nav-btn"/>
             <Button text="All Tables" onAction="#openAdminTables" styleClass="nav-btn"/>
             <Region VBox.vgrow="ALWAYS"/>
             <Label fx:id="loggedInLabel" text="Admin" styleClass="sidebar-note"/>

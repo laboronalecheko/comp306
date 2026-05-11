@@ -209,8 +209,9 @@ public final class BorrowingService {
                         throw new RuntimeException("This loan already has a return record. It cannot be returned again.");
                     }
 
-                    if (!"Active".equalsIgnoreCase(rs.getString("LoanStatus"))) {
-                        throw new RuntimeException("Only active loans can be returned.");
+                    String loanStatus = rs.getString("LoanStatus");
+                    if (!"Active".equalsIgnoreCase(loanStatus) && !"Overdue".equalsIgnoreCase(loanStatus)) {
+                        throw new RuntimeException("Only active or overdue loans can be returned.");
                     }
 
                     formatId = rs.getInt("FormatID");
@@ -386,8 +387,9 @@ public final class BorrowingService {
                         throw new RuntimeException("Returned loans cannot be renewed.");
                     }
 
-                    if (!"Active".equalsIgnoreCase(rs.getString("LoanStatus"))) {
-                        throw new RuntimeException("Only active loans can be renewed.");
+                    String renewStatus = rs.getString("LoanStatus");
+                    if (!"Active".equalsIgnoreCase(renewStatus) && !"Overdue".equalsIgnoreCase(renewStatus)) {
+                        throw new RuntimeException("Only active or overdue loans can be renewed.");
                     }
                 }
             }
