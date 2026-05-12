@@ -1,6 +1,7 @@
 package com.comp306.project.controller;
 
 import com.comp306.project.Session;
+import com.comp306.project.db.DatabaseConnection;
 import com.comp306.project.service.AdminSqlService;
 import com.comp306.project.service.BorrowingService;
 import javafx.beans.property.SimpleStringProperty;
@@ -10,6 +11,8 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -237,20 +240,48 @@ public class LoanController {
         }
 
         try {
-            Map<String, Object> result = AdminSqlService.deleteRecord(
-                    "loan",
-                    Map.of("LoanID", values.get("LoanID"))
-            );
-
-            if (result.containsKey("error")) {
-                FormDialog.showMessage("Delete Failed", result.get("error").toString());
-            } else {
-                loadLoans();
-                FormDialog.showMessage("Success", "Loan deleted successfully.");
-            }
+            int loanId = parseInt(values.get("LoanID"), "LoanID");
+            deleteLoanCascade(loanId);
+            loadLoans();
+            FormDialog.showMessage("Success", "Loan deleted successfully.");
 
         } catch (Exception e) {
             FormDialog.showMessage("Delete Failed", e.getMessage());
+        }
+    }
+
+    private void deleteLoanCascade(int loanId) throws Exception {
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            conn.setAutoCommit(false);
+
+            try (PreparedStatement stmt = conn.prepareStatement(
+                    "DELETE s FROM settlement s JOIN fine f ON s.FineID = f.FineID JOIN returnrecord rr ON f.ReturnID = rr.ReturnID WHERE rr.LoanID = ?")) {
+                stmt.setInt(1, loanId);
+                stmt.executeUpdate();
+            }
+
+            try (PreparedStatement stmt = conn.prepareStatement(
+                    "DELETE f FROM fine f JOIN returnrecord rr ON f.ReturnID = rr.ReturnID WHERE rr.LoanID = ?")) {
+                stmt.setInt(1, loanId);
+                stmt.executeUpdate();
+            }
+
+            try (PreparedStatement stmt = conn.prepareStatement(
+                    "DELETE FROM returnrecord WHERE LoanID = ?")) {
+                stmt.setInt(1, loanId);
+                stmt.executeUpdate();
+            }
+
+            try (PreparedStatement stmt = conn.prepareStatement(
+                    "DELETE FROM loan WHERE LoanID = ?")) {
+                stmt.setInt(1, loanId);
+                int rows = stmt.executeUpdate();
+                if (rows == 0) {
+                    throw new RuntimeException("LoanID not found.");
+                }
+            }
+
+            conn.commit();
         }
     }
 

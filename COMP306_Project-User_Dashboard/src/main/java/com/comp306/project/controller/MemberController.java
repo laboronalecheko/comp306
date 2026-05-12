@@ -2,6 +2,7 @@ package com.comp306.project.controller;
 
 import com.comp306.project.db.DatabaseConnection;
 import com.comp306.project.service.AdminSqlService;
+import com.comp306.project.service.AuthenticationService;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -273,7 +274,7 @@ public class MemberController {
             stmt.setString(4, values.get("PhoneNumber").trim());
             stmt.setString(5, values.get("DateOfBirth").trim());
             stmt.setString(6, values.get("HomeAddress").trim());
-            stmt.setString(7, values.get("PasswordHash").trim());
+            stmt.setString(7, AuthenticationService.hashPassword(values.get("PasswordHash").trim()));
             stmt.executeUpdate();
         }
     }
@@ -456,6 +457,45 @@ public class MemberController {
         deleteWithIdNumber(conn, """
                 DELETE FROM staff
                 WHERE IDNumber = ?
+                """, idNumber);
+
+        deleteWithIdNumber(conn, """
+                DELETE s
+                FROM settlement s
+                JOIN payment p ON s.PaymentID = p.PaymentID
+                JOIN member m ON p.MemberID = m.MemberID
+                WHERE m.IDNumber = ?
+                """, idNumber);
+
+        deleteWithIdNumber(conn, """
+                DELETE p
+                FROM payment p
+                JOIN member m ON p.MemberID = m.MemberID
+                WHERE m.IDNumber = ?
+                """, idNumber);
+
+        deleteWithIdNumber(conn, """
+                DELETE f
+                FROM fine f
+                JOIN returnrecord rr ON f.ReturnID = rr.ReturnID
+                JOIN loan l ON rr.LoanID = l.LoanID
+                JOIN member m ON l.MemberID = m.MemberID
+                WHERE m.IDNumber = ?
+                """, idNumber);
+
+        deleteWithIdNumber(conn, """
+                DELETE rr
+                FROM returnrecord rr
+                JOIN loan l ON rr.LoanID = l.LoanID
+                JOIN member m ON l.MemberID = m.MemberID
+                WHERE m.IDNumber = ?
+                """, idNumber);
+
+        deleteWithIdNumber(conn, """
+                DELETE l
+                FROM loan l
+                JOIN member m ON l.MemberID = m.MemberID
+                WHERE m.IDNumber = ?
                 """, idNumber);
 
         deleteWithIdNumber(conn, """

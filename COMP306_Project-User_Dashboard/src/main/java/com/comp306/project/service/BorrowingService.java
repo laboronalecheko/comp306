@@ -195,51 +195,56 @@ public final class BorrowingService {
         try (Connection conn = DatabaseConnection.getConnection()) {
             conn.setAutoCommit(false);
 
-            int formatId;
+            try {
+                int formatId;
 
-            try (PreparedStatement stmt = conn.prepareStatement(checkLoanSql)) {
-                stmt.setInt(1, loanId);
+                try (PreparedStatement stmt = conn.prepareStatement(checkLoanSql)) {
+                    stmt.setInt(1, loanId);
 
-                try (ResultSet rs = stmt.executeQuery()) {
-                    if (!rs.next()) {
-                        throw new RuntimeException("LoanID not found.");
+                    try (ResultSet rs = stmt.executeQuery()) {
+                        if (!rs.next()) {
+                            throw new RuntimeException("LoanID not found.");
+                        }
+
+                        if (rs.getObject("ReturnID") != null) {
+                            throw new RuntimeException("This loan already has a return record. It cannot be returned again.");
+                        }
+
+                        String loanStatus = rs.getString("LoanStatus");
+                        if (!"Active".equalsIgnoreCase(loanStatus) && !"Overdue".equalsIgnoreCase(loanStatus)) {
+                            throw new RuntimeException("Only active or overdue loans can be returned.");
+                        }
+
+                        formatId = rs.getInt("FormatID");
                     }
-
-                    if (rs.getObject("ReturnID") != null) {
-                        throw new RuntimeException("This loan already has a return record. It cannot be returned again.");
-                    }
-
-                    String loanStatus = rs.getString("LoanStatus");
-                    if (!"Active".equalsIgnoreCase(loanStatus) && !"Overdue".equalsIgnoreCase(loanStatus)) {
-                        throw new RuntimeException("Only active or overdue loans can be returned.");
-                    }
-
-                    formatId = rs.getInt("FormatID");
                 }
+
+                int librarianId = getAnyLibrarianId(conn);
+
+                try (PreparedStatement stmt = conn.prepareStatement(insertReturnSql)) {
+                    stmt.setString(1, returnDate);
+                    stmt.setString(2, itemCondition);
+                    stmt.setInt(3, librarianId);
+                    stmt.setInt(4, loanId);
+                    stmt.executeUpdate();
+                }
+
+                try (PreparedStatement stmt = conn.prepareStatement(updateLoanSql)) {
+                    stmt.setInt(1, loanId);
+                    stmt.executeUpdate();
+                }
+
+                try (PreparedStatement stmt = conn.prepareStatement(updateFormatSql)) {
+                    stmt.setString(1, itemCondition);
+                    stmt.setInt(2, formatId);
+                    stmt.executeUpdate();
+                }
+
+                conn.commit();
+            } catch (Exception e) {
+                conn.rollback();
+                throw e;
             }
-
-            int librarianId = getAnyLibrarianId(conn);
-
-            try (PreparedStatement stmt = conn.prepareStatement(insertReturnSql)) {
-                stmt.setString(1, returnDate);
-                stmt.setString(2, itemCondition);
-                stmt.setInt(3, librarianId);
-                stmt.setInt(4, loanId);
-                stmt.executeUpdate();
-            }
-
-            try (PreparedStatement stmt = conn.prepareStatement(updateLoanSql)) {
-                stmt.setInt(1, loanId);
-                stmt.executeUpdate();
-            }
-
-            try (PreparedStatement stmt = conn.prepareStatement(updateFormatSql)) {
-                stmt.setString(1, itemCondition);
-                stmt.setInt(2, formatId);
-                stmt.executeUpdate();
-            }
-
-            conn.commit();
 
         } catch (Exception e) {
             throw new RuntimeException("Return failed: " + e.getMessage());

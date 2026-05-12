@@ -110,6 +110,14 @@ public class BranchController {
     }
 
     private void loadBranchStaff(String branchId) {
+        int id;
+        try {
+            id = Integer.parseInt(branchId.trim());
+        } catch (NumberFormatException e) {
+            staffTable.getItems().clear();
+            return;
+        }
+
         List<Map<String, Object>> rows = AdminSqlService.fetchCustomRows("""
                 SELECT
                     s.StaffID,
@@ -118,10 +126,10 @@ public class BranchController {
                 FROM librarian l
                 JOIN staff s ON l.StaffID = s.StaffID
                 JOIN person p ON s.IDNumber = p.IDNumber
-                WHERE l.BranchID = """ + branchId + """
-                
+                WHERE l.BranchID = """ + id + """
+
                 UNION
-                
+
                 SELECT
                     s.StaffID,
                     p.FullName,
@@ -130,8 +138,8 @@ public class BranchController {
                 JOIN headlibrarian h ON b.HStaffID = h.StaffID
                 JOIN staff s ON h.StaffID = s.StaffID
                 JOIN person p ON s.IDNumber = p.IDNumber
-                WHERE b.BranchID = """ + branchId + """
-                
+                WHERE b.BranchID = """ + id + """
+
                 ORDER BY StaffID
                 """);
 
@@ -145,6 +153,14 @@ public class BranchController {
             return;
         }
 
+        int id;
+        try {
+            id = Integer.parseInt(branchId.trim());
+        } catch (NumberFormatException e) {
+            copiesTable.getItems().clear();
+            return;
+        }
+
         List<Map<String, Object>> rows = AdminSqlService.fetchCustomRows("""
             SELECT
                 f.FormatID,
@@ -152,8 +168,8 @@ public class BranchController {
                 f.AvailabilityStatus
             FROM format f
             JOIN book b ON f.ISBN = b.ISBN
-            WHERE f.BranchID = '""" + branchId + """
-            '
+            WHERE f.BranchID = """ + id + """
+
             ORDER BY f.FormatID
             """);
 

@@ -163,7 +163,8 @@ public class BookController {
                 text("BookTitle", "Resource title"),
                 text("Publisher", "Publisher"),
                 text("YearPublished", "e.g. 2024"),
-                text("CategoryID", "Existing category ID"),
+                text("CategoryName", "e.g. Mystery, Science, History"),
+                choice("Genre", "Genre (required if new category)", "Fiction", "Non-Fiction", "Educational", "Children"),
                 text("AuthorName", "Author full name")
         ));
 
@@ -174,7 +175,8 @@ public class BookController {
         try (Connection conn = DatabaseConnection.getConnection()) {
             conn.setAutoCommit(false);
 
-            insertBook(conn, values);
+            int categoryId = findOrCreateCategory(conn, values.get("CategoryName"), values.get("Genre"));
+            insertBook(conn, values, categoryId);
 
             if (!isBlank(values.get("AuthorName"))) {
                 int authorId = findOrCreateAuthor(conn, values.get("AuthorName"));
@@ -202,7 +204,8 @@ public class BookController {
                 text("BookTitle", "Updated title"),
                 text("Publisher", "Updated publisher"),
                 text("YearPublished", "Updated year"),
-                text("CategoryID", "Updated category ID"),
+                text("CategoryName", "Updated category name (leave blank to keep)"),
+                choice("Genre", "Genre (if creating new category)", "Fiction", "Non-Fiction", "Educational", "Children"),
                 text("AuthorName", "Replace author with this name")
         ));
 
@@ -213,7 +216,12 @@ public class BookController {
         try (Connection conn = DatabaseConnection.getConnection()) {
             conn.setAutoCommit(false);
 
-            updateBook(conn, values);
+            Integer resolvedCategoryId = null;
+            if (!isBlank(values.get("CategoryName"))) {
+                resolvedCategoryId = findOrCreateCategory(conn, values.get("CategoryName"), values.get("Genre"));
+            }
+
+            updateBook(conn, values, resolvedCategoryId);
 
             if (!isBlank(values.get("AuthorName"))) {
                 replaceBookAuthor(conn, values.get("ISBN"), values.get("AuthorName"));
@@ -388,11 +396,10 @@ public class BookController {
         reloadCopiesAfterCopyAction();
     }
 
-    private void insertBook(Connection conn, Map<String, String> values) throws Exception {
+    private void insertBook(Connection conn, Map<String, String> values, int categoryId) throws Exception {
         require(values.get("ISBN"), "ISBN");
         require(values.get("BookTitle"), "BookTitle");
         require(values.get("YearPublished"), "YearPublished");
-        require(values.get("CategoryID"), "CategoryID");
 
         String sql = """
                 INSERT INTO book (ISBN, BookTitle, Publisher, YearPublished, CategoryID)
@@ -404,12 +411,53 @@ public class BookController {
             stmt.setString(2, values.get("BookTitle").trim());
             stmt.setString(3, blankToNull(values.get("Publisher")));
             stmt.setString(4, values.get("YearPublished").trim());
-            stmt.setInt(5, Integer.parseInt(values.get("CategoryID").trim()));
+            stmt.setInt(5, categoryId);
             stmt.executeUpdate();
         }
     }
 
-    private void updateBook(Connection conn, Map<String, String> values) throws Exception {
+    private int findOrCreateCategory(Connection conn, String categoryName, String genre) throws Exception {
+        require(categoryName, "CategoryName");
+
+        String findSql = """
+                SELECT CategoryID
+                FROM category
+                WHERE CategoryName = ?
+                """;
+
+        try (PreparedStatement stmt = conn.prepareStatement(findSql)) {
+            stmt.setString(1, categoryName.trim());
+
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("CategoryID");
+                }
+            }
+        }
+
+        require(genre, "Genre (required when creating a new category)");
+
+        String insertSql = """
+                INSERT INTO category (CategoryName, Genre)
+                VALUES (?, ?)
+                """;
+
+        try (PreparedStatement stmt = conn.prepareStatement(insertSql, Statement.RETURN_GENERATED_KEYS)) {
+            stmt.setString(1, categoryName.trim());
+            stmt.setString(2, genre.trim());
+            stmt.executeUpdate();
+
+            try (ResultSet keys = stmt.getGeneratedKeys()) {
+                if (keys.next()) {
+                    return keys.getInt(1);
+                }
+            }
+        }
+
+        throw new RuntimeException("CategoryID was not generated.");
+    }
+
+    private void updateBook(Connection conn, Map<String, String> values, Integer categoryId) throws Exception {
         require(values.get("ISBN"), "ISBN");
 
         StringBuilder sql = new StringBuilder("UPDATE book SET ");
@@ -427,7 +475,7 @@ public class BookController {
             fields.append("YearPublished = ?, ");
         }
 
-        if (!isBlank(values.get("CategoryID"))) {
+        if (categoryId != null) {
             fields.append("CategoryID = ?, ");
         }
 
@@ -455,8 +503,8 @@ public class BookController {
                 stmt.setString(index++, values.get("YearPublished").trim());
             }
 
-            if (!isBlank(values.get("CategoryID"))) {
-                stmt.setInt(index++, Integer.parseInt(values.get("CategoryID").trim()));
+            if (categoryId != null) {
+                stmt.setInt(index++, categoryId);
             }
 
             stmt.setString(index, values.get("ISBN").trim());
