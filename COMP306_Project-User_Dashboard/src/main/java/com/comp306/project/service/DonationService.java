@@ -345,7 +345,7 @@ public final class DonationService {
     }
 
     private static String clean(String value) {
-        return value == null ? "" : value.trim();
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private static void require(String value, String fieldName) {

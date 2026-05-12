@@ -316,9 +316,14 @@ public class MemberController {
             require(branchId, "BranchID");
         }
 
-        double salary = 0;
-        if (!isBlank(salaryText)) {
-            salary = Double.parseDouble(salaryText.trim());
+        if (isBlank(salaryText)) {
+            throw new RuntimeException("Salary is required for staff.");
+        }
+
+        double salary = Double.parseDouble(salaryText.trim());
+
+        if (salary <= 0) {
+            throw new RuntimeException("Salary must be greater than zero.");
         }
 
         String insertStaffSql = """

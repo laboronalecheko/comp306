@@ -651,7 +651,7 @@ DROP TABLE IF EXISTS `monetarydonation`;
 CREATE TABLE `monetarydonation` (
   `DonationID` int NOT NULL,
   `Amount` decimal(10,2) NOT NULL,
-  `Purpose` varchar(100) NOT NULL,
+  `Purpose` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`DonationID`),
   CONSTRAINT `monetarydonation_ibfk_1` FOREIGN KEY (`DonationID`) REFERENCES `donation` (`DonationID`) ON DELETE CASCADE,
   CONSTRAINT `monetarydonation_chk_1` CHECK ((`Amount` > 0))
@@ -987,3 +987,6 @@ DELIMITER ;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
 -- Dump completed on 2026-05-02 21:44:28
+
+-- Schema alignment patch (run against existing database to apply changes without full reimport)
+ALTER TABLE `monetarydonation` MODIFY COLUMN `Purpose` varchar(100) DEFAULT NULL;
