@@ -415,7 +415,7 @@ public final class BorrowingService {
                 UPDATE loan l
                 JOIN returnrecord rr ON l.LoanID = rr.LoanID
                 SET l.LoanStatus = 'Returned'
-                WHERE l.LoanStatus = 'Active'
+                WHERE l.LoanStatus IN ('Active', 'Overdue')
                 """;
 
         try (Connection conn = DatabaseConnection.getConnection();
@@ -425,6 +425,24 @@ public final class BorrowingService {
 
         } catch (Exception e) {
             throw new RuntimeException("Could not sync returned loan statuses: " + e.getMessage());
+        }
+    }
+
+    public static void syncOverdueLoanStatuses() {
+        String sql = """
+                UPDATE loan
+                SET LoanStatus = 'Overdue'
+                WHERE LoanStatus = 'Active'
+                  AND DueDate < CURDATE()
+                """;
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.executeUpdate();
+
+        } catch (Exception e) {
+            throw new RuntimeException("Could not sync overdue loan statuses: " + e.getMessage());
         }
     }
 

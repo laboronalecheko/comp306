@@ -192,7 +192,7 @@ public class AdminTablesController {
         columns.put("librarian", List.of("StaffID", "BranchID"));
         columns.put("loan", List.of("LoanID", "IssueDate", "DueDate", "LoanStatus", "FormatID", "MemberID"));
         columns.put("lostfee", List.of("FineID", "ReplacementCost"));
-        columns.put("member", List.of("MemberID", "IDNumber", "RegistrationDate", "AccountStatus"));
+        columns.put("member", List.of("MemberID", "IDNumber", "AccountStatus"));
         columns.put("membership", List.of("MembershipID", "MemberID", "MembershipTier", "StartDate", "ExpiryDate", "CurrentStatus"));
         columns.put("monetarydonation", List.of("DonationID", "Amount", "Purpose"));
         columns.put("payment", List.of("PaymentID", "PaymentDate", "Amount", "PaymentMethod", "MemberID"));
@@ -200,7 +200,7 @@ public class AdminTablesController {
         columns.put("physicalcopy", List.of("FormatID", "ShelfLocation", "ItemCondition"));
         columns.put("returnrecord", List.of("ReturnID", "ReturnDate", "ItemCondition", "Overdue", "StaffID", "LoanID"));
         columns.put("settlement", List.of("SettlementID", "PaymentID", "FineID", "MembershipID", "SettlementType"));
-        columns.put("staff", List.of("StaffID", "IDNumber", "EmploymentStartDate", "Salary", "JobTitle"));
+        columns.put("staff", List.of("StaffID", "IDNumber", "EmplStartDate", "Salary", "JobTitle"));
 
         return columns;
     }

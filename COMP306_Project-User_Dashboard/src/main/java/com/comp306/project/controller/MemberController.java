@@ -286,13 +286,12 @@ public class MemberController {
         }
 
         String sql = """
-                INSERT INTO member (RegistrationDate, AccountStatus, IDNumber)
-                VALUES (?, 'Active', ?)
+                INSERT INTO member (IDNumber, AccountStatus)
+                VALUES (?, 'Active')
                 """;
 
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, LocalDate.now().toString());
-            stmt.setString(2, idNumber.trim());
+            stmt.setString(1, idNumber.trim());
             stmt.executeUpdate();
         }
     }
@@ -322,7 +321,7 @@ public class MemberController {
         }
 
         String insertStaffSql = """
-                INSERT INTO staff (EmploymentStartDate, Salary, JobTitle, IDNumber)
+                INSERT INTO staff (EmplStartDate, Salary, JobTitle, IDNumber)
                 VALUES (?, ?, ?, ?)
                 """;
 
@@ -370,7 +369,7 @@ public class MemberController {
     private void insertHeadLibrarian(Connection conn, int staffId) throws Exception {
         String sql = """
                 INSERT INTO headlibrarian (StaffID, ClearanceLevel)
-                VALUES (?, 'High')
+                VALUES (?, 5)
                 """;
 
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {

@@ -7,6 +7,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -175,7 +176,6 @@ public final class UserPortalService {
         }
 
         String finalMethod;
-
         if ("Card".equalsIgnoreCase(normalizedMethod)) {
             finalMethod = "Card";
         } else if ("EFT".equalsIgnoreCase(normalizedMethod)) {
@@ -184,18 +184,71 @@ public final class UserPortalService {
             finalMethod = "Cash";
         }
 
-        String sql = """
-            INSERT INTO payment (PaymentDate, Amount, PaymentMethod, MemberID)
-            VALUES (CURDATE(), ?, ?, ?)
-            """;
+        String insertPaymentSql = """
+                INSERT INTO payment (PaymentDate, Amount, PaymentMethod, MemberID)
+                VALUES (CURDATE(), ?, ?, ?)
+                """;
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+        String unpaidFinesSql = """
+                SELECT f.FineID, f.Amount
+                FROM fine f
+                JOIN returnrecord rr ON f.ReturnID = rr.ReturnID
+                JOIN loan l ON rr.LoanID = l.LoanID
+                WHERE l.MemberID = ? AND f.PaymentStatus = 'Unpaid'
+                ORDER BY f.IssueDate ASC, f.FineID ASC
+                """;
 
-            stmt.setDouble(1, amount);
-            stmt.setString(2, finalMethod);
-            stmt.setInt(3, memberId);
-            stmt.executeUpdate();
+        String markFinePaidSql = "UPDATE fine SET PaymentStatus = 'Paid' WHERE FineID = ?";
+
+        String insertSettlementSql = """
+                INSERT INTO settlement (PaymentID, FineID, SettlementType)
+                VALUES (?, ?, 'Fine')
+                """;
+
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            conn.setAutoCommit(false);
+
+            int paymentId;
+            try (PreparedStatement stmt = conn.prepareStatement(insertPaymentSql, Statement.RETURN_GENERATED_KEYS)) {
+                stmt.setDouble(1, amount);
+                stmt.setString(2, finalMethod);
+                stmt.setInt(3, memberId);
+                stmt.executeUpdate();
+
+                try (ResultSet keys = stmt.getGeneratedKeys()) {
+                    if (!keys.next()) {
+                        throw new RuntimeException("PaymentID was not generated.");
+                    }
+                    paymentId = keys.getInt(1);
+                }
+            }
+
+            // Settle unpaid fines oldest-first until the payment amount is exhausted
+            double remaining = amount;
+            try (PreparedStatement stmt = conn.prepareStatement(unpaidFinesSql)) {
+                stmt.setInt(1, memberId);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    while (rs.next() && remaining > 0) {
+                        int fineId = rs.getInt("FineID");
+                        double fineAmount = rs.getDouble("Amount");
+
+                        if (remaining >= fineAmount) {
+                            try (PreparedStatement upd = conn.prepareStatement(markFinePaidSql)) {
+                                upd.setInt(1, fineId);
+                                upd.executeUpdate();
+                            }
+                            try (PreparedStatement ins = conn.prepareStatement(insertSettlementSql)) {
+                                ins.setInt(1, paymentId);
+                                ins.setInt(2, fineId);
+                                ins.executeUpdate();
+                            }
+                            remaining -= fineAmount;
+                        }
+                    }
+                }
+            }
+
+            conn.commit();
 
         } catch (SQLException e) {
             throw new RuntimeException("Could not record payment: " + e.getMessage());

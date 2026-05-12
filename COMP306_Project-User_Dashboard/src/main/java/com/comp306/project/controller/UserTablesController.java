@@ -152,6 +152,7 @@ public class UserTablesController {
     @FXML
     private void refreshUserTables() {
         try {
+            BorrowingService.syncOverdueLoanStatuses();
             BorrowingService.syncReturnedLoanStatuses();
 
             int memberId = activeMemberId();

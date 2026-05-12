@@ -63,6 +63,7 @@ public class LoanController {
         }
 
         loanTable.getSelectionModel().clearSelection();
+        BorrowingService.syncOverdueLoanStatuses();
         BorrowingService.syncReturnedLoanStatuses();
         loadLoans();
     }
@@ -72,6 +73,7 @@ public class LoanController {
     }
 
     private void loadLoans(String searchText) {
+        BorrowingService.syncOverdueLoanStatuses();
         BorrowingService.syncReturnedLoanStatuses();
 
         String search = searchText == null ? "" : searchText.trim();
